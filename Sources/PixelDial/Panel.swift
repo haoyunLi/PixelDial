@@ -1,18 +1,15 @@
 import SwiftUI
 import ServiceManagement
 
-private let accent = Color(red: 0.12, green: 0.48, blue: 0.53)
-
 struct Panel: View {
     @ObservedObject var model: DisplayModel
     @AppStorage(AppLanguage.key) private var language = AppLanguage.chinese.rawValue
     @State private var signedIn = SMAppService.mainApp.status == .enabled
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 15) {
+        VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Image(systemName: "display.2").foregroundStyle(accent)
-                Text("PixelDial").font(.system(size: 16, weight: .semibold, design: .rounded))
+                Text("PixelDial").font(.system(size: 16, weight: .semibold))
                 Spacer()
                 Menu {
                     if model.canUndoSeam { Button(L("撤销上次接缝对齐")) { model.undoSeam() } }
@@ -49,47 +46,23 @@ struct Panel: View {
                         }
                     }
                 } label: {
-                    HStack(spacing: 14) {
-                        MonitorGlyph(portrait: s.portrait)
+                    HStack(spacing: 12) {
+                        MonitorGlyph(portrait: s.portrait).frame(width: 44, height: 40)
                         VStack(alignment: .leading, spacing: 4) {
                             Text(s.name).font(.system(size: 20, weight: .semibold)).lineLimit(1)
                             Text("\(s.positionName)   ·   \(s.current.rate)").font(.caption).foregroundStyle(.secondary)
                         }
                         Spacer()
                         Image(systemName: "chevron.up.chevron.down").font(.caption).foregroundStyle(.secondary)
-                    }.padding(13).contentShape(Rectangle())
-                }.menuStyle(.button).buttonStyle(.plain).background(accent.opacity(0.09), in: RoundedRectangle(cornerRadius: 13))
+                    }.padding(12).contentShape(Rectangle())
+                }.menuStyle(.button).buttonStyle(.plain).background(.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 8))
                     .disabled(model.locked)
                 BrightnessControl(model: model, screen: s)
                 Divider()
                 ModeControls(model: model, screen: s)
                 Divider()
-                VStack(alignment: .leading, spacing: 7) {
-                    HStack {
-                        Label(L("双屏校色"), systemImage: "rectangle.on.rectangle").font(.headline)
-                        Spacer()
-                        Button(L("多色测量")) { model.startColorSequence() }
-                            .disabled(model.screens.count < 2 || model.locked || model.seamOpen)
-                        Button(model.comparing ? L("结束对照") : L("对照样张")) {
-                            if model.comparing { model.endComparison() } else { model.compare() }
-                        }.disabled((model.screens.count < 2 || model.locked || model.seamOpen) && !model.comparing)
-                    }
-                    HStack {
-                        Button(L("制作黄色 ICC…")) { model.startColorSequence(.profile) }
-                            .disabled(model.screens.count<2 || model.locked || model.seamOpen)
-                        if let target=model.comparisonTarget,ProfileInstall.hasAccepted(target) {
-                            Button(L("恢复原描述文件")) { model.undoProfile(target) }
-                        }
-                    }
-                    if model.screens.count >= 2 {
-                        HStack {
-                            Text(L("参照")).foregroundStyle(.secondary)
-                            Picker(L("参照屏"), selection: $model.referenceKey) {
-                                ForEach(model.screens) { Text($0.title).tag($0.key) }
-                            }.labelsHidden().pickerStyle(.menu).disabled(model.comparing)
-                        }.font(.caption)
-                    }
-                }
+                calibrationControls
+                if model.seamSetup != nil { Divider() }
                 SeamControls(model: model)
             } else {
                 Text(L("尚未检测到显示器。")).foregroundStyle(.secondary)
@@ -104,21 +77,50 @@ struct Panel: View {
             if let msg = model.message {
                 HStack(alignment: .top) { Text(msg).font(.caption); Spacer(); Button { model.message = nil } label: { Image(systemName: "xmark.circle") }.buttonStyle(.plain) }
             }
-        }.padding(18).frame(width: AppLanguage.current == .english ? 436 : 354).tint(accent)
+        }.padding(16).frame(width: AppLanguage.current == .english ? 416 : 364).tint(DisplayStyle.accent)
     }
-}
 
-struct MonitorGlyph: View {
-    let portrait: Bool
-    var body: some View {
-        VStack(spacing: 0) {
-            RoundedRectangle(cornerRadius: 3)
-                .fill(LinearGradient(colors: [.init(red: 0.15, green: 0.32, blue: 0.40), .init(red: 0.30, green: 0.66, blue: 0.65), .init(red: 0.78, green: 0.88, blue: 0.73)], startPoint: .bottomLeading, endPoint: .topTrailing))
-                .overlay { RoundedRectangle(cornerRadius: 3).strokeBorder(.primary.opacity(0.4), lineWidth: 1.8) }
-                .frame(width: portrait ? 20 : 39, height: portrait ? 32 : 25)
-            Rectangle().fill(.secondary).frame(width: 3, height: 3)
-            Capsule().fill(.secondary).frame(width: 15, height: 2)
-        }.frame(width: 43, height: 40).accessibilityHidden(true)
+    private var calibrationControls: some View {
+        let unavailable = model.screens.count < 2 || model.locked || model.seamOpen
+        return VStack(alignment: .leading, spacing: 8) {
+            Text(L("双屏校色")).font(.headline)
+            if let reference = model.screens.first(where: { $0.key == model.referenceKey }),
+               let target = model.comparisonTarget {
+                HStack(spacing: 12) {
+                    Menu {
+                        ForEach(model.screens) { screen in
+                            Button { model.referenceKey = screen.key } label: {
+                                if screen.key == reference.key { Label(screen.title, systemImage: "checkmark") }
+                                else { Text(screen.title) }
+                            }
+                        }
+                    } label: {
+                        HStack(spacing: 4) {
+                            DisplayRole(screen: reference, role: L("参照屏"))
+                            Image(systemName: "chevron.up.chevron.down").font(.caption2).foregroundStyle(.secondary)
+                        }.contentShape(Rectangle())
+                    }.menuStyle(.button).buttonStyle(.plain).disabled(model.comparing || model.seamOpen)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Divider().frame(height: 24)
+                    DisplayRole(screen: target, role: L("调整屏")).frame(maxWidth: .infinity, alignment: .leading)
+                }.padding(.vertical, 4)
+            }
+            HStack(spacing: 8) {
+                Button(L("多色测量")) { model.startColorSequence() }
+                    .buttonStyle(.borderedProminent).disabled(unavailable)
+                Button(model.comparing ? L("结束对照") : L("对照样张")) {
+                    if model.comparing { model.endComparison() } else { model.compare() }
+                }.disabled(unavailable && !model.comparing)
+                if let target = model.comparisonTarget, ProfileInstall.hasAccepted(target) {
+                    Menu(L("黄色 ICC")) {
+                        Button(L("制作黄色 ICC…")) { model.startColorSequence(.profile) }.disabled(unavailable)
+                        Button(L("恢复原描述文件")) { model.undoProfile(target) }
+                    }.fixedSize()
+                } else {
+                    Button(L("制作黄色 ICC…")) { model.startColorSequence(.profile) }.disabled(unavailable)
+                }
+            }
+        }
     }
 }
 
@@ -128,12 +130,14 @@ struct BrightnessControl: View {
     var body: some View {
         let state = model.readings[screen.key]
         VStack(alignment: .leading, spacing: 6) {
-            HStack { Label(L("亮度"), systemImage: "sun.max").font(.headline); Spacer()
-                Text(state.map { "\(Int(($0.fraction * 100).rounded()))%" } ?? L("检测中")).monospacedDigit()
+            HStack { Text(L("亮度")).font(.headline)
+                Text(state?.route.name ?? L("正在读取显示器")).font(.caption).foregroundStyle(.secondary)
+                Spacer()
+                Text(state.map { "\(Int(($0.fraction * 100).rounded()))%" } ?? L("检测中")).font(.system(size: 16, weight: .medium)).monospacedDigit()
             }
-            Slider(value: Binding(get: { model.readings[screen.key]?.fraction ?? 1 }, set: { model.brightness($0, on: screen) }), in: 0...1, step: 0.01)
-                .accessibilityLabel(L("%@亮度", screen.title)).disabled(state == nil)
-            Text(state?.route.name ?? L("正在读取显示器")).font(.caption).foregroundStyle(.secondary)
+            FineSlider(value: Binding(get: { model.readings[screen.key]?.fraction ?? 1 },
+                                      set: { model.brightness($0, on: screen) }),
+                       range: 0...1, label: L("%@亮度", screen.title)).disabled(state == nil)
         }
     }
 }
@@ -144,10 +148,10 @@ struct ModeControls: View {
     var body: some View {
         let virtual = model.virtual.target?.key == screen.key
         let mode = screen.current
-        VStack(alignment: .leading, spacing: 9) {
-            HStack { Label(L("显示缩放"), systemImage: "arrow.up.left.and.arrow.down.right").font(.headline)
+        VStack(alignment: .leading, spacing: 8) {
+            HStack { Text(L("显示缩放")).font(.headline)
                 Spacer()
-                Text((virtual || mode.retina) ? "HiDPI 2×" : L("标准 1×")).font(.caption.weight(.semibold)).foregroundStyle(accent)
+                Text((virtual || mode.retina) ? "HiDPI 2×" : L("标准 1×")).font(.caption.weight(.semibold)).foregroundStyle(DisplayStyle.accent)
             }
             if virtual {
                 Text(L("自定义 %@ × %@", Int(model.virtual.logicalSize.width), Int(model.virtual.logicalSize.height)))

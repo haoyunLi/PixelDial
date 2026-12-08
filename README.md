@@ -10,7 +10,7 @@ A menu bar app for Apple Silicon Macs. Adjust each display’s brightness and Hi
 
 <p><img src="docs/screenshots/menu-en.png" width="410" alt="PixelDial menu showing the selected display, its DDC/CI brightness slider, HiDPI mode, render size and matching controls"></p>
 
-Choose a display at the top of the panel. The brightness slider identifies the active control as system backlight, DDC/CI hardware brightness, or software dimming. Some external monitors require DDC/CI to be enabled in their on-screen menu.
+Choose a display at the top of the panel. Under **Color matching**, check the reference and target before starting a measurement. The brightness slider identifies the active control as system backlight, DDC/CI hardware brightness, or software dimming. Some external monitors require DDC/CI to be enabled in their on-screen menu.
 
 Display scaling lists the resolutions and refresh rates macOS offers and shows the actual render size. External displays can also try a custom 2× HiDPI mirror. A mode change gives you 15 seconds to keep it before it reverts. Custom mirroring uses private macOS interfaces. Available modes depend on the monitor and system version.
 
@@ -27,13 +27,17 @@ Display scaling lists the resolutions and refresh rates macOS offers and shows t
 
 Automatic color matching preserves hardware backlight and software brightness settings. The reported error is a difference in camera RGB channel shares, useful for comparing the two displays. Absolute luminance, color temperature and standard ΔE measurements require a colorimeter. The ICC workflow supports compatible RGB matrix/tone-curve display profiles and depends on the application’s display color management.
 
+<p><img src="docs/screenshots/report-en.png" width="440" alt="Example ICC validation report with original and candidate errors and signed changes for yellows, magentas, grays and control colors"></p>
+
+The validation window shows the profile decision first. Read **Change** across each row to see which colors moved closer to the reference. For example, −1.74 means the measured error fell by 1.74 percentage points. Expand **Show captured frame** to review the final image.
+
 ## Align the pointer at the seam
 
 <p><img src="docs/screenshots/seam-en.png" width="400" alt="iPhone seam alignment window with upper and lower markers on two example displays and an option to match interface size"></p>
 
 Different scaling or mounting heights can make the pointer emerge at a different physical height on the next monitor. Choose **Measure seam…** and frame the upper and lower marker pairs on two side-by-side displays. PixelDial uses a stable reading to adjust the macOS display arrangement. Interface size matching is optional, and the arrangement can be undone.
 
-The screenshots show the app’s native interface with example display names and settings. The iPhone preview uses generated charts.
+Screenshots use example display names, settings and verification readings. The iPhone preview shows generated charts.
 
 ## Interface language
 

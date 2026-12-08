@@ -279,3 +279,12 @@
 "重新打开以应用语言" = "Relaunch to apply language";
 "、" = ", ";
 "。" = ".";
+"黄色 ICC" = "Yellow ICC";
+"黄色 ICC 验收" = "Yellow ICC validation";
+"九色测量结果" = "Nine-color results";
+"查看测量定格" = "Show captured frame";
+"变化" = "Change";
+"九色平均差" = "Mean color error";
+"色差单位为百分点，负变化表示更接近参照屏。读数为两种排列的平均值。" = "Error is in percentage points, averaged across both layouts. A negative change is closer to the reference.";
+"正对两屏，让两张样卡和标记同框。复测时保持取景稳定，并避开反光。" = "Frame both cards and their markers straight on. Keep the view steady during repeat measurements and avoid glare.";
+"已保留黄色 ICC" = "Yellow ICC retained";

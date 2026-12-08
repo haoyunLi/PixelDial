@@ -6,7 +6,7 @@ struct SeamControls: View {
     var body: some View {
         if model.seamSetup != nil {
             HStack {
-                Label(L("鼠标跨屏对齐"), systemImage: "cursorarrow.motionlines").font(.headline)
+                Text(L("鼠标跨屏对齐")).font(.headline)
                 Spacer()
                 Button(L("iPhone 测接缝…")) { model.openSeam() }
                     .disabled(model.comparing || model.locked)
@@ -57,8 +57,10 @@ final class SeamSession: NSObject, NSWindowDelegate {
         }
         let w = NSWindow(contentRect: .zero, styleMask: [.titled,.closable], backing: .buffered, defer: false)
         w.isReleasedWhenClosed = false; w.delegate = self; w.level = .floating; w.title = L("PixelDial · iPhone 接缝对齐")
-        w.contentView = NSHostingView(rootView: SeamView(session: self, model: model, phone: phone))
-        w.setContentSize(.init(width: 458, height: 535))
+        let host = NSHostingController(rootView: SeamView(session: self, model: model, phone: phone))
+        host.sizingOptions = [.preferredContentSize]
+        w.contentViewController = host
+        w.setContentSize(host.view.fittingSize)
         if let third = NSScreen.screens.first(where: { ![setup.left.id,setup.right.id].contains($0.displayID) }) {
             w.setFrameOrigin(.init(x:third.visibleFrame.midX-w.frame.width/2, y:third.visibleFrame.midY-w.frame.height/2))
         } else if let right = NSScreen.screens.first(where:{ $0.displayID == setup.right.id }) {
@@ -86,18 +88,28 @@ struct SeamView: View {
         let setup = session.setup
         VStack(alignment: .leading, spacing: 12) {
             Text(L("对齐鼠标过屏的位置")).font(.title2.bold())
-            Text(L("横拿 iPhone 正对两屏接缝，让上、下两对方码同时入镜。")).foregroundStyle(.secondary)
+            HStack {
+                DisplayRole(screen: setup.reference, role: L("参照屏"))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                DisplayRole(screen: setup.target, role: L("调整屏"))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            if phone.seam == nil {
+                Text(L("横拿 iPhone 正对两屏接缝，让上、下两对方码同时入镜。")).font(.callout).foregroundStyle(.secondary)
+            }
             ZStack {
-                RoundedRectangle(cornerRadius: 8).fill(.black)
+                Color(white: 0.08)
                 if let frame = phone.frame {
-                    Image(frame,scale:1,label:Text(phone.running ? L("iPhone 实时取景") : L("接缝测量定格")))
+                    Image(frame, scale: 1, label: Text(phone.running ? L("iPhone 实时取景") : L("接缝测量定格")))
                         .resizable().scaledToFit()
                 } else {
-                    Text(phone.starting ? L("正在等待 iPhone 画面…") : L("点击「用 iPhone 拍摄」开始取景"))
-                        .foregroundStyle(.white)
+                    VStack(spacing: 8) {
+                        Image(systemName: "iphone.gen3.landscape").font(.title)
+                        Text(phone.starting ? L("正在等待 iPhone 画面…") : L("点击「用 iPhone 拍摄」开始取景"))
+                            .font(.callout)
+                    }.foregroundStyle(.white)
                 }
-            }.frame(height: 165)
-            Text(L("固定参照屏  %@", setup.reference.title)).font(.caption)
+            }.frame(height: phone.seam == nil ? 168 : 116).clipShape(RoundedRectangle(cornerRadius: 8))
             if let reading = phone.seam {
                 let candidate = setup.closerMode(for: reading)
                 let mode = matchSize ? candidate : nil
@@ -116,6 +128,10 @@ struct SeamView: View {
                     Spacer(); Button(L("完成")) { model.closeSeam() }
                 }
             } else {
+                Text(phone.starting || phone.running ? phone.status :
+                    (phone.status.hasPrefix(L("用 iPhone 后置")) ? L("识别稳定后将自动应用，可以撤销。") : phone.status))
+                    .font(.callout)
+                Divider()
                 Toggle(L("自动匹配界面大小（优先维持 HiDPI 与刷新率）"),isOn:$matchSize)
                     .onChange(of:matchSize) { _, value in session.matchSize = value }
                 HStack {
@@ -125,12 +141,10 @@ struct SeamView: View {
                     }.buttonStyle(.borderedProminent)
                     Button(L("导入接缝照片…")) { phone.loadPhoto(forSeam: true) }.disabled(phone.starting || phone.running)
                 }
-                Text(phone.starting || phone.running ? phone.status :
-                    (phone.status.hasPrefix(L("用 iPhone 后置")) ? L("识别稳定后将自动应用，可以撤销。") : phone.status)).font(.callout)
             }
             if let message = model.message { Text(message).font(.caption).foregroundStyle(.secondary) }
-            Spacer()
-        }.padding(18).frame(width:458, height:535, alignment:.topLeading)
+        }.padding(16).frame(width: 464, alignment: .topLeading)
+            .fixedSize(horizontal: false, vertical: true).tint(DisplayStyle.accent)
     }
 }
 

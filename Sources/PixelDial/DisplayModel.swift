@@ -215,6 +215,7 @@ final class DisplayModel: ObservableObject {
     }
 
     var comparisonTarget: ScreenInfo? {
+        if comparing { return screens.first { $0.key == comparePair.last } }
         if let selected, selected.key != referenceKey { return selected }
         return screens.first(where: { !$0.isBuiltIn && $0.key != referenceKey }) ?? screens.first(where: { $0.key != referenceKey })
     }
@@ -240,9 +241,10 @@ final class DisplayModel: ObservableObject {
             w.title = isTarget ? L("PixelDial · 调整屏") : L("PixelDial · 参照屏")
             w.isReleasedWhenClosed = false
             w.contentView = NSHostingView(rootView: view)
-            let size = CGSize(width: 500, height: 516)
+            w.setContentSize(ComparisonView.size)
+            let size = w.frame.size
             let bounds = ns.visibleFrame
-            w.setFrame(CGRect(x: bounds.midX-size.width/2, y: bounds.midY-size.height/2, width: size.width, height: size.height), display: true)
+            w.setFrameOrigin(CGPoint(x: bounds.midX - size.width / 2, y: bounds.midY - size.height / 2))
             w.level = .floating
             w.orderFrontRegardless()
             if isTarget { w.makeKeyAndOrderFront(nil) }
@@ -391,7 +393,7 @@ final class DisplayModel: ObservableObject {
         w.title = L("PixelDial · iPhone 双屏比色")
         w.isReleasedWhenClosed = false
         w.contentView = NSHostingView(rootView: PhoneMatchView(model: self, camera: camera, target: target))
-        w.setContentSize(.init(width: 544, height: 510))
+        w.setContentSize(PhoneMatchView.size)
         if let third = screens.first(where: { !comparePair.contains($0.key) }),
            let frame = NSScreen.screens.first(where: { $0.displayID == third.id })?.visibleFrame {
             w.setFrameOrigin(.init(x: frame.midX-w.frame.width/2, y: frame.midY-w.frame.height/2))
